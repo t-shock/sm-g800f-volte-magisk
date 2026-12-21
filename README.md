@@ -2,15 +2,15 @@
 
 Enables full two-way **AMR-WB HD Voice VoLTE** on rooted stock Android 6.0.1 firmware for the **Samsung Galaxy S5 mini (`SM-G800F` / `kminilte`, Exynos 3470 + Shannon 222 baseband)**.
 
-Verified live on **Cosmote Greece (`20201`, CSC `COS`)** (incoming & outgoing HD Voice calls, QCI-1 dedicated EPS bearer, reboot persistence). Dynamically adapts to your device's own CSC/SIM and stock binaries so it can also work with other carriers whose IMS profiles already exist in stock `imsservice.apk` (e.g., Deutsche Telekom EU, Vodafone EU, Orange, etc.).
+Verified live on both **Cosmote Greece (`20201`, CSC `COS`)** and **Vodafone Greece (`20205`, `VGR`)** (incoming & outgoing HD Voice calls, QCI-1 dedicated EPS bearer, VoLTE status bar icon, reboot persistence). Dynamically adapts to **any SIM / carrier**, including carriers missing from Samsung's 2016 `imsservice.apk` profile database.
 
 ## Download
 
-Grab the ready-to-flash **`SM-G800F_VoLTE_Magisk_v1.0.zip`** from the [Releases](../../releases) page.
+Grab the ready-to-flash **`SM-G800F_VoLTE_Magisk_v1.1.zip`** from the [Releases](../../releases) page.
 
 ## How It Works (Zero Proprietary Blobs Shipped)
 
-Stock `SM-G800F` firmware has Samsung IMS 5.0 (`imsservice.apk`) and carrier profiles preinstalled, but VoLTE fails at four separate layers. This module fixes all four cleanly and reversibly:
+Stock `SM-G800F` firmware has Samsung IMS 5.0 (`imsservice.apk`) preinstalled, but VoLTE fails at five separate layers. This module fixes all five cleanly and reversibly:
 
 1. **Custom Netlink XFRM `IPSecService` ([src/ipsec_service.c](src/ipsec_service.c))**:
    - Stock `SM-G800F` omitted `/system/bin/IPSecService` even though `com.sec.imsservice` requires `/dev/socket/ipsec_socket` for IMS AKA IPsec (ESP transport mode) and kernel 3.4 already supports it.
@@ -26,20 +26,25 @@ Stock `SM-G800F` firmware has Samsung IMS 5.0 (`imsservice.apk`) and carrier pro
 3. **Dynamic Systemless Audio HAL Patch (`audio.primary.universal3470.so`)**:
    - Shannon 222 (`G800FXXU1CTK1`) does not implement CP-side `CPSAE` RTP (`IPC 16/09` returns `0x8003`), so VoLTE runs on Samsung's AP software voice engine (`SAE`, `enable_cp_audio_path=0`).
    - During install, `g800f_volte_patcher` pattern-patches the phone's **own** stock `/system/lib/hw/audio.primary.universal3470.so` into the Magisk overlay so VoLTE `CallState` (`& 0xf00`) does not lock the HAL into CP-modem voice mode (`waiting unsol event for call` / `basebandIN`). `SAE` then routes earpiece, speaker, and mic cleanly via `SecVoipout`/`MicRec`, while regular 2G/3G CS voice calls remain completely untouched.
-4. **Dynamic Systemless CSC & APN Configuration (`customize.sh` + `service.sh`)**:
+4. **Dynamic Systemless CSC & APN Configuration (`customize.sh`)**:
    - Preserves your existing `others.xml` (or `feature.xml`), `customer.xml`, and `apns-conf.xml` and injects only missing Samsung IMS 5.0 / RIL VoLTE flags and the `ims` (`IPV4V6`) APN.
-   - On boot, `service.sh` starts `IPSecService`, ensures the `ims` APN for your active SIM MCC/MNC and `voicecall_type=0` exist, sets `enable_cp_audio_path=0` across IMS global settings, and restarts `com.sec.imsservice` once cleanly.
+5. **Universal Carrier Auto-Provisioning on Boot (`service.sh`)**:
+   - Detects the active SIM's MCC/MNC on every boot and automatically ensures an `IPV4V6` `ims` APN exists in `telephony.db`.
+   - Checks `com.sec.ims.settings/match_profile_id`:
+     - If a stock carrier `pdn=ims` profile exists under a different CSC `sales_code`, links it with `sales_code=allow_all` so it works regardless of your phone's CSC.
+     - If no stock `pdn=ims` profile exists at all (e.g., **Vodafone Greece `20205`**, which launched VoLTE after 2016), creates a clean 3GPP VoLTE profile (`AKAv1-MD5`, IPsec enabled, `IPV4V6`, `lte:mmtel`) and links it with `sales_code=allow_all`.
+   - Enforces `enable_cp_audio_path=0` (AP `SAE` voice engine) and `show_volte_regi_icon=1` (VoLTE status bar icon) on the active global profile and restarts `com.sec.imsservice` cleanly.
 
 ## Requirements
 
 - **Device:** Samsung Galaxy S5 mini (`SM-G800F` / `kminilte`, Exynos 3470 + Shannon 222)
 - **Firmware:** Rooted stock Android 6.0.1 (Marshmallow) with Magisk v20.4+ (tested on Magisk 25.0, build `G800FXXU1CVG5` / baseband `G800FXXU1CTK1`)
-- **Carrier / SIM:** VoLTE provisioned on your SIM by your carrier, and a matching carrier profile inside stock `imsservice.apk` (note: stock `SM-G800F` has no ePDG service, so VoWiFi is not supported).
+- **Carrier / SIM:** VoLTE provisioned on your SIM by your carrier (note: stock `SM-G800F` has no ePDG service, so VoWiFi is not supported).
 
 ## Installation
 
 1. Make a standard EFS backup beforehand as good practice (the installer also automatically backs up `/efs/nv_data.bin` and `.md5` to `/data/adb/g800f_volte_nv_backup/`).
-2. Open **Magisk Manager → Modules → Install from storage** and select `SM-G800F_VoLTE_Magisk_v1.0.zip`.
+2. Open **Magisk Manager → Modules → Install from storage** and select `SM-G800F_VoLTE_Magisk_v1.1.zip`.
 3. **Reboot.** VoLTE registers automatically ~30 seconds after boot.
 
 ## Uninstall
@@ -51,7 +56,7 @@ Remove the module in **Magisk Manager** and reboot. `uninstall.sh` safely revert
 Requires [Zig](https://ziglang.org/) 0.13+ (`zig cc` cross-compiles static ARMv7-A musl binaries with zero extra SDKs):
 
 ```sh
-./build.sh v1.0
+./build.sh v1.1
 ```
 
 ## License

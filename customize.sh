@@ -2,7 +2,7 @@
 # customize.sh - Magisk module installer for Samsung Galaxy S5 mini (SM-G800F) VoLTE
 
 ui_print "============================================="
-ui_print " Galaxy S5 mini (SM-G800F) VoLTE Enabler v1.0"
+ui_print " Galaxy S5 mini (SM-G800F) VoLTE Enabler v1.1"
 ui_print "============================================="
 
 MODEL=$(getprop ro.product.model)
