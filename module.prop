@@ -1,0 +1,6 @@
+id=g800f_volte
+name=Galaxy S5 mini (SM-G800F) VoLTE Enabler
+version=v1.0
+versionCode=100
+author=t-shock
+description=Enables full VoLTE (IMS IPsec, QCI-1 Shannon 222 NV, CSC/APN, and AP SAE audio HAL) on rooted stock Android 6.0.1 Samsung Galaxy S5 mini (SM-G800F).
